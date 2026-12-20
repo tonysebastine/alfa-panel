@@ -81,7 +81,7 @@ jobs:
             printf '[Unit]\nDescription=CI verification stub\n' > "$ROOT/etc/systemd/system/$target"
           done
           install -D /bin/true "$ROOT/bin/true"
-          printf '[Unit]\\nDescription=CI Docker service stub\\n[Service]\\nType=oneshot\\nExecStart=/bin/true\\n' > "$ROOT/etc/systemd/system/docker.service"
+          printf '[Unit]\nDescription=CI Docker service stub\n[Service]\nType=oneshot\nExecStart=/bin/true\n' > "$ROOT/etc/systemd/system/docker.service"
           systemd-analyze --root="$ROOT" verify alfa-panel-agent.service alfa-panel-api.service alfa-panel-acme.service alfa-panel-acme.timer alfa-panel-backup-retention.service alfa-panel-backup-retention.timer
       - name: Generate SBOM
         run: docker run --rm -v "$PWD:/workspace" -w /workspace anchore/syft:1.35.0 dir:. -o spdx-json=alfa-panel-sbom.spdx.json
