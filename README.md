@@ -8,6 +8,7 @@ Production-oriented multi-tenant hosting control plane for Tomcat and Python wor
 - [Rust + PQC migration plan](docs/RUST_PQC_MIGRATION_PLAN.md)
 - [Component catalog](docs/COMPONENT_CATALOG.md)
 - [Security acceptance matrix](docs/SECURITY_ACCEPTANCE_MATRIX.md)
+- [Security baseline findings](docs/SECURITY_BASELINE_FINDINGS.md)
 - [PostgreSQL architecture decision](docs/decisions/ADR-0001-postgresql-control-plane.md)
 - [Rust backend and agent decision](docs/decisions/ADR-0002-rust-backend-and-agent.md)
 - [Hybrid post-quantum cryptography decision](docs/decisions/ADR-0003-pqc-by-default.md)
