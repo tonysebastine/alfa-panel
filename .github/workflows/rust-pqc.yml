@@ -1,0 +1,46 @@
+name: Rust PQC foundation
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "rust-toolchain.toml"
+      - "crates/**"
+      - ".github/workflows/rust-pqc.yml"
+  pull_request:
+    branches: ["main"]
+    paths:
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "rust-toolchain.toml"
+      - "crates/**"
+      - ".github/workflows/rust-pqc.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  pqc-tls-proof:
+    name: Rust PQC TLS negotiation proof
+    runs-on: ubuntu-latest
+    container: rust:1.100.1-bookworm
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - name: Verify toolchain
+        run: rustc --version && cargo --version
+      - name: Format
+        run: cargo fmt --all -- --check
+      - name: Test hybrid TLS negotiation
+        run: cargo test --workspace --all-targets
+      - name: Lint
+        run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: Upload resolved Cargo.lock
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: alfa-pqc-cargo-lock
+          path: Cargo.lock
+          if-no-files-found: ignore
+          retention-days: 7
