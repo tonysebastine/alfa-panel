@@ -36,7 +36,7 @@ diagnostics() {
     cat "$ARTIFACT_DIR/container.log" 2>/dev/null || true
     echo "Diagnostic files: $ARTIFACT_DIR"
   fi
-  if [[ -n "${AGENT_PID:-}" ]]; then kill "$AGENT_PID" 2>/dev/null || true; wait "$AGENT_PID" 2>/dev/null || true; fi
+  if [[ -n "${AGENT_PID:-}" ]]; then sudo kill "$AGENT_PID" 2>/dev/null || true; wait "$AGENT_PID" 2>/dev/null || true; fi
   docker rm -f "$CONTAINER" >/dev/null 2>&1 || true
   if [[ -n "$NETWORK_NAME" ]]; then docker network rm "$NETWORK_NAME" >/dev/null 2>&1 || true; fi
   if [[ "$RUNTIME_DIR_CREATED" == "true" ]]; then sudo rm -f "$SOCK" 2>/dev/null || true; sudo rmdir /run/alfa-panel 2>/dev/null || true; fi
