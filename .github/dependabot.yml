@@ -32,17 +32,6 @@ updates:
       - dependencies
       - go
 
-  - package-ecosystem: cargo
-    directory: /
-    schedule:
-      interval: daily
-      time: "04:30"
-      timezone: Asia/Kolkata
-    open-pull-requests-limit: 10
-    labels:
-      - dependencies
-      - rust
-
   - package-ecosystem: docker
     directory: /
     schedule:
