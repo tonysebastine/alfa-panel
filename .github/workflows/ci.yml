@@ -5,6 +5,9 @@ on:
     branches: ["main", "feat/**"]
   pull_request:
     branches: ["main"]
+    paths-ignore:
+      - "README.md"
+      - "docs/**"
 
 permissions:
   contents: read
