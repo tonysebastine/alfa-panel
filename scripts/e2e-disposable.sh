@@ -3,12 +3,13 @@ set -Eeuo pipefail
 
 ROOT="$(mktemp -d)"
 ARTIFACT_DIR="${RUNNER_TEMP:-/tmp}/alfa-e2e-diagnostics"
-SOCK="$ROOT/agent.sock"
+SOCK="/run/alfa-panel/agent.sock"
 SITES="$ROOT/sites"
 VHOSTS="$ROOT/vhosts"
 SSL="$ROOT/ssl"
 CONTAINER="site_python_e2e_example_test"
 NETWORK_NAME=""
+RUNTIME_DIR_CREATED=false
 mkdir -p "$SITES" "$VHOSTS" "$SSL" "$ARTIFACT_DIR"
 : >"$ARTIFACT_DIR/agent.log"
 
@@ -38,6 +39,7 @@ diagnostics() {
   if [[ -n "${AGENT_PID:-}" ]]; then kill "$AGENT_PID" 2>/dev/null || true; wait "$AGENT_PID" 2>/dev/null || true; fi
   docker rm -f "$CONTAINER" >/dev/null 2>&1 || true
   if [[ -n "$NETWORK_NAME" ]]; then docker network rm "$NETWORK_NAME" >/dev/null 2>&1 || true; fi
+  if [[ "$RUNTIME_DIR_CREATED" == "true" ]]; then sudo rm -f "$SOCK" 2>/dev/null || true; sudo rmdir /run/alfa-panel 2>/dev/null || true; fi
   rm -rf "$ROOT"
   exit "$rc"
 }
@@ -68,7 +70,13 @@ EOF
 docker build -t alfa-e2e-python:local "$ROOT"
 
 (cd go-src && go build -o "$ROOT/panel-agentd" ./cmd/panel-agentd)
-PANEL_SITES_DIR="$SITES" PANEL_PROXY_VHOST_DIR="$VHOSTS" PANEL_PROXY_SSL_DIR="$SSL" PANEL_AGENT_SOCKET="$SOCK" PANEL_SKIP_PROXY_ACTIVATION=true "$ROOT/panel-agentd" >"$ROOT/agent.log" 2>&1 &
+if [[ -e /run/alfa-panel || -L /run/alfa-panel ]]; then
+  echo "Refusing to reuse pre-existing /run/alfa-panel runtime directory"
+  exit 1
+fi
+sudo install -d -o root -g "$(id -g)" -m 2750 /run/alfa-panel
+RUNTIME_DIR_CREATED=true
+sudo env PANEL_AGENT_ALLOWED_UID="$(id -u)" PANEL_SITES_DIR="$SITES" PANEL_PROXY_VHOST_DIR="$VHOSTS" PANEL_PROXY_SSL_DIR="$SSL" PANEL_AGENT_SOCKET="$SOCK" PANEL_SKIP_PROXY_ACTIVATION=true "$ROOT/panel-agentd" >"$ROOT/agent.log" 2>&1 &
 AGENT_PID=$!
 for _ in {1..50}; do
   [[ -S "$SOCK" ]] && break
