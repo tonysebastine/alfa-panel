@@ -18,8 +18,7 @@ mod tests {
     use super::*;
     use rcgen::{CertifiedKey, generate_simple_self_signed};
     use rustls::{
-        ClientConfig, ClientConnection, RootCertStore, ServerConfig, ServerConnection,
-        StreamOwned,
+        ClientConfig, ClientConnection, RootCertStore, ServerConfig, ServerConnection, StreamOwned,
         pki_types::{PrivateKeyDer, PrivatePkcs8KeyDer, ServerName},
     };
     use std::{
@@ -40,11 +39,12 @@ mod tests {
                 .expect("generate ephemeral test certificate");
 
         let mut roots = RootCertStore::empty();
-        roots.add(cert.der().clone()).expect("trust test certificate");
+        roots
+            .add(cert.der().clone())
+            .expect("trust test certificate");
 
-        let server_key = PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(
-            signing_key.serialize_der(),
-        ));
+        let server_key =
+            PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(signing_key.serialize_der()));
         let server_config = ServerConfig::builder_with_provider(provider.clone())
             .with_protocol_versions(&[&rustls::version::TLS13])
             .expect("TLS 1.3 provider support")
@@ -73,8 +73,8 @@ mod tests {
 
         let socket = TcpStream::connect(address).expect("connect TLS client");
         let server_name = ServerName::try_from("localhost").expect("valid test server name");
-        let connection = ClientConnection::new(Arc::new(client_config), server_name)
-            .expect("create TLS client");
+        let connection =
+            ClientConnection::new(Arc::new(client_config), server_name).expect("create TLS client");
         let mut stream = StreamOwned::new(connection, socket);
 
         stream.write_all(b"ping").expect("write TLS request");
