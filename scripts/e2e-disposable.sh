@@ -8,6 +8,7 @@ SITES="$ROOT/sites"
 VHOSTS="$ROOT/vhosts"
 SSL="$ROOT/ssl"
 CONTAINER="site_python_e2e_example_test"
+NETWORK_NAME=""
 mkdir -p "$SITES" "$VHOSTS" "$SSL" "$ARTIFACT_DIR"
 : >"$ARTIFACT_DIR/agent.log"
 
@@ -36,7 +37,7 @@ diagnostics() {
   fi
   if [[ -n "${AGENT_PID:-}" ]]; then kill "$AGENT_PID" 2>/dev/null || true; wait "$AGENT_PID" 2>/dev/null || true; fi
   docker rm -f "$CONTAINER" >/dev/null 2>&1 || true
-  docker network rm "$NETWORK_NAME" >/dev/null 2>&1 || true
+  if [[ -n "$NETWORK_NAME" ]]; then docker network rm "$NETWORK_NAME" >/dev/null 2>&1 || true; fi
   rm -rf "$ROOT"
   exit "$rc"
 }
