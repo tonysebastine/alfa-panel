@@ -70,7 +70,10 @@ jobs:
           install -D /bin/true "$ROOT/opt/alfa-panel/bin/panel-api"
           install -D /bin/true "$ROOT/opt/alfa-panel/bin/panel-agent"
           install -D /dev/null "$ROOT/etc/alfa-panel/api.env"
-          systemd-analyze --root="$ROOT" verify deploy/alfa-panel-agent.service deploy/alfa-panel-api.service deploy/alfa-panel-acme.service deploy/alfa-panel-acme.timer deploy/alfa-panel-backup-retention.service deploy/alfa-panel-backup-retention.timer
+          for unit in deploy/alfa-panel-agent.service deploy/alfa-panel-api.service deploy/alfa-panel-acme.service deploy/alfa-panel-acme.timer deploy/alfa-panel-backup-retention.service deploy/alfa-panel-backup-retention.timer; do
+            install -D "$unit" "$ROOT/etc/systemd/system/$(basename "$unit")"
+          done
+          systemd-analyze --root="$ROOT" verify alfa-panel-agent.service alfa-panel-api.service alfa-panel-acme.service alfa-panel-acme.timer alfa-panel-backup-retention.service alfa-panel-backup-retention.timer
       - name: Generate SBOM
         run: docker run --rm -v "$PWD:/workspace" -w /workspace anchore/syft:1.35.0 dir:. -o spdx-json=alfa-panel-sbom.spdx.json
       - name: Upload SBOM
