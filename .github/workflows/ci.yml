@@ -2,9 +2,12 @@ name: CI
 
 on:
   push:
-    branches: ["main", "feat/**"]
+    branches: ["main"]
   pull_request:
     branches: ["main"]
+    paths-ignore:
+      - "README.md"
+      - "docs/**"
 
 permissions:
   contents: read
@@ -61,7 +64,25 @@ jobs:
       - name: Trivy filesystem scan
         run: docker run --rm -v "$PWD:/workspace" -w /workspace aquasec/trivy:0.66.0 fs --scanners vuln,secret,misconfig --ignore-unfixed .
       - name: Verify systemd units
-        run: systemd-analyze verify deploy/alfa-panel-agent.service deploy/alfa-panel-api.service deploy/alfa-panel-acme.service deploy/alfa-panel-acme.timer deploy/alfa-panel-backup-retention.service deploy/alfa-panel-backup-retention.timer
+        shell: bash
+        run: |
+          set -euo pipefail
+          ROOT="$(mktemp -d)"
+          trap 'rm -rf "$ROOT"' EXIT
+          install -D /bin/true "$ROOT/opt/alfa-panel/bin/panel-agentd"
+          install -D /bin/true "$ROOT/opt/alfa-panel/bin/panel-api"
+          install -D /bin/true "$ROOT/opt/alfa-panel/bin/panel-agent"
+          install -D /dev/null "$ROOT/etc/alfa-panel/api.env"
+          for unit in deploy/alfa-panel-agent.service deploy/alfa-panel-api.service deploy/alfa-panel-acme.service deploy/alfa-panel-acme.timer deploy/alfa-panel-backup-retention.service deploy/alfa-panel-backup-retention.timer; do
+            install -D -m 0644 "$unit" "$ROOT/etc/systemd/system/$(basename "$unit")"
+          done
+          # Minimal target stubs satisfy ordering dependencies without relying on host services.
+          for target in sysinit.target basic.target network.target network-online.target multi-user.target timers.target; do
+            printf '[Unit]\nDescription=CI verification stub\n' > "$ROOT/etc/systemd/system/$target"
+          done
+          install -D /bin/true "$ROOT/bin/true"
+          printf '[Unit]\nDescription=CI Docker service stub\n[Service]\nType=oneshot\nExecStart=/bin/true\n' > "$ROOT/etc/systemd/system/docker.service"
+          systemd-analyze --root="$ROOT" verify alfa-panel-agent.service alfa-panel-api.service alfa-panel-acme.service alfa-panel-acme.timer alfa-panel-backup-retention.service alfa-panel-backup-retention.timer
       - name: Generate SBOM
         run: docker run --rm -v "$PWD:/workspace" -w /workspace anchore/syft:1.35.0 dir:. -o spdx-json=alfa-panel-sbom.spdx.json
       - name: Upload SBOM
@@ -78,3 +99,11 @@ jobs:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
       - name: Run disposable lifecycle test
         run: bash scripts/e2e-disposable.sh
+      - name: Upload E2E diagnostics
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: alfa-panel-e2e-diagnostics
+          path: ${{ runner.temp }}/alfa-e2e-diagnostics/
+          if-no-files-found: ignore
+          retention-days: 7
