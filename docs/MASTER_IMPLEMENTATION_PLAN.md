@@ -253,3 +253,36 @@ The branch was cloned to the isolated test checkout `/opt/alfa-panel-ci-test-202
 4. Frontend lint/build and Go tests/vet are green in the VPS test checkout, but this is not a production deployment or a full end-to-end pass.
 
 **Safety boundary:** only the separate test checkout and disposable toolchain containers were used. No production services were restarted, no public ingress was changed, and no PR was merged.
+
+
+## Architecture decision addendum — 2026-12-21
+
+This addendum supersedes the earlier Go target-language statements in this document. It does not describe the current implementation as already migrated.
+
+### Confirmed target
+
+- Frontend: retain Next.js + TypeScript.
+- Core API: Rust with Axum and Tokio.
+- Privileged host agent: Rust, retaining a narrow typed-operation boundary.
+- Background workers: Rust.
+- Primary control-plane database: PostgreSQL, with explicit bbolt export/import and reconciliation.
+- Workload isolation: Docker.
+- Ingress: OpenResty/Nginx.
+- API: preserve `/api/v1` compatibility where practical.
+
+### Cryptography direction
+
+Adopt hybrid-first PQC by default. The initial TLS 1.3 key-exchange target is X25519 + ML-KEM-768 (X25519MLKEM768), verified through negotiated-group tests. Evaluate ML-DSA-65 certificate/signature use only where the complete ecosystem supports it. Use AES-256-GCM for authenticated encryption, Argon2id for password hashing and envelope encryption for backups. Do not implement custom cryptography or silently downgrade required internal channels. Certificate signatures and TLS key exchange must be evaluated separately.
+
+See [ADR-0002](decisions/ADR-0002-rust-backend-and-agent.md), [ADR-0003](decisions/ADR-0003-pqc-by-default.md) and [Rust + PQC Migration Plan](RUST_PQC_MIGRATION_PLAN.md).
+
+### Migration and safety
+
+- The current Go API, Go agent and bbolt store are the migration reference.
+- Preserve existing source, data, deployment scripts and operational behavior.
+- Stabilize CI and inventory API/agent contracts before porting.
+- Implement Rust incrementally and compare behavior using shared tests.
+- Do not remove Go until feature parity, migration reconciliation, security acceptance and rollback evidence pass.
+- Do not deploy or migrate the live VPS as a side effect of documentation or code changes.
+
+The prior phases and release gates remain applicable, but their backend implementation language is now Rust. All completion checkboxes must continue to reflect verified repository evidence, not planned work.
