@@ -40,7 +40,7 @@ diagnostics() {
   docker rm -f "$CONTAINER" >/dev/null 2>&1 || true
   if [[ -n "$NETWORK_NAME" ]]; then docker network rm "$NETWORK_NAME" >/dev/null 2>&1 || true; fi
   if [[ "$RUNTIME_DIR_CREATED" == "true" ]]; then sudo rm -f "$SOCK" 2>/dev/null || true; sudo rmdir /run/alfa-panel 2>/dev/null || true; fi
-  rm -rf "$ROOT"
+  sudo rm -rf "$ROOT"
   exit "$rc"
 }
 trap diagnostics EXIT
@@ -99,7 +99,7 @@ payload='{"domain":"e2e.example.test","type":"python","base_dir":"'"$SITES"'","n
 agent_request create-site '{"operation":"create_site","domain":"e2e.example.test","payload":'"$payload"'}'
 
 mkdir -p "$SITES/e2e.example.test/app"
-cat >"$SITES/e2e.example.test/app/main.py" <<'EOF'
+sudo tee "$SITES/e2e.example.test/app/main.py" >/dev/null <<'EOF'
 from fastapi import FastAPI
 app = FastAPI()
 @app.get("/healthz")
