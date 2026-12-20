@@ -16,7 +16,7 @@ pub fn is_required_hybrid_group(group_name: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use rcgen::generate_simple_self_signed;
+    use rcgen::{CertifiedKey, generate_simple_self_signed};
     use rustls::{
         ClientConfig, ClientConnection, RootCertStore, ServerConfig, ServerConnection,
         StreamOwned,
