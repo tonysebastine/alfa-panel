@@ -71,7 +71,11 @@ jobs:
           install -D /bin/true "$ROOT/opt/alfa-panel/bin/panel-agent"
           install -D /dev/null "$ROOT/etc/alfa-panel/api.env"
           for unit in deploy/alfa-panel-agent.service deploy/alfa-panel-api.service deploy/alfa-panel-acme.service deploy/alfa-panel-acme.timer deploy/alfa-panel-backup-retention.service deploy/alfa-panel-backup-retention.timer; do
-            install -D "$unit" "$ROOT/etc/systemd/system/$(basename "$unit")"
+            install -D -m 0644 "$unit" "$ROOT/etc/systemd/system/$(basename "$unit")"
+          done
+          # Minimal target stubs satisfy ordering dependencies without relying on host services.
+          for target in sysinit.target basic.target network.target network-online.target multi-user.target; do
+            printf '[Unit]\\nDescription=CI verification stub\\n' > "$ROOT/etc/systemd/system/$target"
           done
           systemd-analyze --root="$ROOT" verify alfa-panel-agent.service alfa-panel-api.service alfa-panel-acme.service alfa-panel-acme.timer alfa-panel-backup-retention.service alfa-panel-backup-retention.timer
       - name: Generate SBOM
