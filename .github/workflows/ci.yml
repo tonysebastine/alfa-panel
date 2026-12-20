@@ -78,7 +78,7 @@ jobs:
           done
           # Minimal target stubs satisfy ordering dependencies without relying on host services.
           for target in sysinit.target basic.target network.target network-online.target multi-user.target; do
-            printf '[Unit]\\nDescription=CI verification stub\\n' > "$ROOT/etc/systemd/system/$target"
+            printf '[Unit]\nDescription=CI verification stub\n' > "$ROOT/etc/systemd/system/$target"
           done
           systemd-analyze --root="$ROOT" verify alfa-panel-agent.service alfa-panel-api.service alfa-panel-acme.service alfa-panel-acme.timer alfa-panel-backup-retention.service alfa-panel-backup-retention.timer
       - name: Generate SBOM
